@@ -1022,9 +1022,50 @@ body:has(#mask.on) .fx-rbar{transform:translateY(-110%)}body:has(#mask.on).fx-re
   /* 提示條、復原鈕：不要跑到畫面中間 */
   .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
   .fx-undo{bottom:calc(16px + env(safe-area-inset-bottom));left:24px;right:auto;margin:0;max-width:calc(58vw - 48px)}
-  /* 彈窗：矮螢幕置中、可捲 */
+  /* 彈窗：矮螢幕置中、可捲、加寬 */
   .mask{align-items:center}
-  .sheet{border-radius:18px;max-height:calc(100dvh - 24px);max-width:640px}
+  .sheet{border-radius:18px;max-height:calc(100dvh - 24px);max-width:min(900px, calc(100vw - 32px));padding:16px 24px 16px}
+
+  /* ---- 排行榜：左 5（期間、項目、我的名次，固定不捲）／右 7（名單與說明）---- */
+  .fx-app.ls .fx-lastl{display:none}                       /* 上次練哪天：分頁上不重要，省一行 */
+  .fx-page.rk.ls-2col{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:32px;align-items:start}
+  .ls-pl{position:sticky;top:8px}
+  body.fx-rest .ls-pl{top:calc(66px + env(safe-area-inset-top))}
+  .ls-pl .rk-top{margin:0}
+  .ls-pl .rk-seg button{height:36px;padding:0 12px;min-width:0;flex:1}
+  .ls-pl .rk-cats{flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ls-pl .rk-cats button{height:32px;padding:0 12px;font-size:13px}
+  .ls-pl .rk-hero{margin-top:16px;padding:10px 16px 12px}
+  .ls-pl .rk-n{font-size:56px}
+  .ls-pl .rk-of{font-size:18px}
+  .ls-pl .rk-gap{margin-top:8px}
+  .ls-pr > :first-child{margin-top:0}
+
+  /* ---- 回顧、訓練原則：標題與週月切換同一列；面板兩欄（由上往下排，不會留大洞）---- */
+  .ls-rvhead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:8px 0 16px;border-bottom:1px solid var(--hair)}
+  .ls-rvhead .dhead{padding:0;margin:0}
+  .ls-rvhead .dhead h2{font-size:24px;line-height:1.3;margin:0}
+  .ls-rvhead .dhead p{display:none}                        /* 副標「看一週或一個月…」：橫向省掉 */
+  .ls-rvhead .rvbar{margin:0}
+  .ls-cols{columns:2 320px;column-gap:32px;margin-top:8px}
+  .ls-cols > .panel{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;margin-top:0}
+
+  /* ---- 介面設定：每個小標＋選項一組，自動排成 2～3 欄；風格卡、主色縮小 ---- */
+  .sheet.ls-sheet{width:min(900px, calc(100vw - 32px))}
+  .ls-sgrid{columns:3 230px;column-gap:24px}
+  .ls-g{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;margin:0 0 16px}
+  .ls-g > .fx-grp{margin-top:0}
+  .ls-sheet .fx-styles,.ls-sheet .fx-swatches{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ls-sheet .fx-st{padding:8px;min-height:0}
+  .ls-sheet .fx-st .fx-d{display:none}                     /* 風格說明字：橫向省掉，名稱與預覽還在 */
+  .ls-sheet .fx-st .fx-pv{transform:scale(.7);transform-origin:left center;margin:-6px 0}
+  /* 主色：色點在上、名字在下（並排會把名字擠成一字一行） */
+  .ls-sheet .fx-sw{flex-direction:column;justify-content:center;gap:4px;min-height:60px;padding:6px 4px;font-size:12px;line-height:16px;white-space:nowrap;text-align:center}
+  .ls-sheet .fx-sw i{margin:0}
+  .ls-sheet .fx-modes{flex-wrap:wrap}
+  /* 「完成」：釘在底部、有底色，不會浮在內容上 */
+  .ls-sheet .fx-close{position:sticky;bottom:-16px;margin:8px -24px -16px;width:calc(100% + 48px);height:52px;background:var(--card);box-shadow:0 -1px 0 var(--hair);z-index:1}
+  .ls-sheet .fx-sh-head{position:sticky;top:-16px;background:var(--card);z-index:1;padding-top:16px;margin-top:-16px}
 }
 /* 平板直拿／橫拿（還不到電腦三欄 1100px）：中間欄放寬一點，不要細細一條 */
 @media (min-width:700px) and (min-height:561px) and (max-width:1099px){
@@ -3128,12 +3169,52 @@ cloudLoad();
 
   // 手機橫拿：把「組數圈、這組幾下、主按鈕、工具列」搬到右邊固定欄（按鈕本身不變，只是換位置）
   var LSQ = window.matchMedia('(orientation:landscape) and (max-height:560px) and (max-width:1099px)');
+  function mk(cls) { var d = document.createElement('div'); d.className = cls; return d; }
+  // 排行榜：左＝期間／項目／我的名次（固定）、右＝名單與說明；回顧、原則：標題列一行＋面板兩欄
+  function lsPages(app) {
+    var rk = app.querySelector(':scope > .fx-page.rk');
+    if (rk && !rk.querySelector(':scope > .ls-pl')) {
+      var L = mk('ls-pl'), R = mk('ls-pr');
+      Array.prototype.slice.call(rk.children).forEach(function (c) {
+        (c.matches('.rk-top,.rk-hero') ? L : R).appendChild(c);
+      });
+      rk.appendChild(L); rk.appendChild(R); rk.classList.add('ls-2col');
+    }
+    var pg = app.querySelector(':scope > .fx-page:not(.rk)');
+    if (pg && pg.querySelector(':scope > .panel') && !pg.querySelector(':scope > .ls-cols')) {
+      var d = pg.querySelector(':scope > .dhead'), b = pg.querySelector(':scope > .rvbar');
+      if (d || b) { var h = mk('ls-rvhead'); if (d) h.appendChild(d); if (b) h.appendChild(b); pg.insertBefore(h, pg.firstChild); }
+      var cols = mk('ls-cols');
+      Array.prototype.slice.call(pg.querySelectorAll(':scope > .panel')).forEach(function (p) { cols.appendChild(p); });
+      pg.appendChild(cols);
+    }
+  }
+  // 介面設定這類「一個小標＋一組選項」的長彈窗：每組包起來，排成多欄
+  function lsSheet() {
+    var sh = document.getElementById('sheet');
+    if (!sh) return;
+    if (!LSQ.matches) { sh.classList.remove('ls-sheet'); return; }
+    if (sh.querySelector(':scope > .ls-sgrid')) return;
+    if (sh.querySelectorAll(':scope > .fx-grp').length < 3) return;
+    var grid = mk('ls-sgrid'), cur = null, tail = [];
+    Array.prototype.slice.call(sh.children).forEach(function (c) {
+      if (c.classList.contains('fx-sh-head')) return;
+      if (c.classList.contains('fx-close')) { tail.push(c); return; }
+      if (c.classList.contains('fx-grp')) { cur = mk('ls-g'); grid.appendChild(cur); }
+      if (cur) cur.appendChild(c);
+    });
+    var head = sh.querySelector(':scope > .fx-sh-head');
+    if (head && head.nextSibling) sh.insertBefore(grid, head.nextSibling); else sh.insertBefore(grid, sh.firstChild);
+    tail.forEach(function (e) { sh.appendChild(e); });
+    sh.classList.add('ls-sheet');
+  }
   function lsApply() {
     var app = document.getElementById('app');
     if (!app) return;
     var on = LSQ.matches;
     app.classList.toggle('ls', on);
     if (!on) { app.classList.remove('ls-split'); return; }
+    lsPages(app);
     if (app.querySelector(':scope > .ls-r')) return;          // 已經搬過
     var dock = app.querySelector(':scope > .fx-dock');
     if (!dock) { app.classList.remove('ls-split'); return; }  // 回顧、排行榜等頁面沒有主按鈕，不分欄
@@ -3161,7 +3242,14 @@ cloudLoad();
   }
   var appEl = document.getElementById('app');
   if (appEl && 'MutationObserver' in window) new MutationObserver(lsApply).observe(appEl, { childList: true });
-  var lsChange = function () { try { if (typeof render === 'function') render(); } catch (e) {} lsApply(); };
+  var sheetEl = document.getElementById('sheet');
+  if (sheetEl && 'MutationObserver' in window) new MutationObserver(lsSheet).observe(sheetEl, { childList: true });
+  var lsChange = function () {
+    try { if (typeof render === 'function') render(); } catch (e) {}
+    lsApply();
+    // 彈窗開著時轉向：關掉重開最簡單，這裡只把多欄拆掉／加上由下一次開啟處理
+    var sh = document.getElementById('sheet'); if (sh && !LSQ.matches) sh.classList.remove('ls-sheet');
+  };
   if (LSQ.addEventListener) LSQ.addEventListener('change', lsChange); else if (LSQ.addListener) LSQ.addListener(lsChange);
   lsApply();
   if (!('serviceWorker' in navigator)) return;
