@@ -984,7 +984,15 @@ body:has(#mask.on) .fx-rbar{transform:translateY(-110%)}body:has(#mask.on).fx-re
    舊網站的程式完全不用改：google.script.run.withSuccessHandler(ok).withFailureHandler(err).函式(參數…) */
 (function () {
   var API = window.PPL_API;
+  // 記住「存檔」狀態：還在存、或上次存失敗時，切回來不要自動重讀（以免蓋掉還沒存上去的）
+  var SAVE = window.__pplSave = { pending: 0, failed: false };
   function call(fn, args, ok, fail) {
+    if (fn === 'saveData') {
+      SAVE.pending++;
+      var ok0 = ok, fail0 = fail;
+      ok = function (r) { SAVE.pending--; SAVE.failed = false; if (ok0) ok0(r); };
+      fail = function (e) { SAVE.pending--; SAVE.failed = true; if (fail0) fail0(e); };
+    }
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, 45000);
     // 等超過 6 秒先告訴使用者還在等（只對會讓人卡在畫面上的動作）
@@ -3047,6 +3055,23 @@ cloudLoad();
   window.addEventListener('offline', function () {
     try { setSync('沒有網路，先記在這台手機', true); } catch (e) {}
   });
+  // 切回來自動更新：離開超過 10 秒再回來，就去雲端拿最新的（跟這台合併，不是整份蓋掉）
+  var hiddenAt = 0;
+  function refreshIfStale(reason) {
+    try {
+      if (!cloudReady || !myName()) return;
+      var s = window.__pplSave || {};
+      if (s.pending > 0 || s.failed || Store._t) return;   // 還有沒存上去的，先不動
+      if (navigator.onLine === false) return;
+      cloudLoad2();
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 10000) refreshIfStale('visible');
+    hiddenAt = 0;
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refreshIfStale('bfcache'); });
   if (!('serviceWorker' in navigator)) return;
   var had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch(function () {});
