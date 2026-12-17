@@ -976,8 +976,61 @@ body:has(#mask.on) .fx-rbar{transform:translateY(-110%)}body:has(#mask.on).fx-re
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="訓練菜單">
+<style>
+/* App 版專用：各種尺寸的版面補強（舊網站沒有這段）
+   手機橫拿（矮又寬）：左 7 動作與重量（可捲）／右 5 組數、這組幾下、主按鈕、工具列（固定不動） */
+@media (orientation:landscape) and (max-height:560px) and (max-width:1099px){
+  .fx-app.ls{max-width:none;padding-left:24px;padding-right:24px}
+  .fx-app.ls-split{padding-right:calc(41.667vw + 16px);min-height:100dvh}
+  .fx-app.ls-split > .fx-stage{flex:none;justify-content:flex-start;padding:8px 0 24px}
+  .ls-r{position:fixed;top:0;right:0;bottom:0;width:41.667vw;z-index:4;display:flex;flex-direction:column;justify-content:flex-start;gap:16px;
+    padding:16px 24px calc(16px + env(safe-area-inset-bottom)) 24px;background:var(--bg);box-shadow:-1px 0 0 var(--hair);overflow:auto;overscroll-behavior:contain}
+  /* 放得下就上下置中；放不下就從頭開始、可捲（用 justify-content:center 會把上面切掉） */
+  .fx-app .ls-r > :first-child{margin-top:auto}
+  .fx-app .ls-r > :last-child{margin-bottom:auto}
+  /* 極簡風：一組一列，壓矮、多加／少一組並排 */
+  .ls-r .fx-rows{margin:0}
+  .ls-r .fx-srow{min-height:44px;padding-top:0;padding-bottom:0}
+  .ls-r .fx-srow .fx-sm{font-size:13px;white-space:nowrap}
+  .ls-addrows{display:flex;gap:24px;margin-top:-8px}
+  .ls-r .fx-addrow{display:inline-flex;align-items:center;width:auto;height:36px;margin:0}
+  body.fx-rest .ls-r{top:calc(58px + env(safe-area-inset-top))}
+  .ls-r .fx-sets{margin:0 0 24px;gap:8px}   /* 圈圈下面有「目標／上次」小字，留空間給它 */
+  .ls-r .fx-sc{max-width:56px;font-size:26px}
+  .ls-r .fx-sc small{font-size:10px}
+  :root[data-style="rhythm"] .ls-r .fx-sc{height:64px;max-width:48px}
+  .ls-r .fx-addc{width:40px;height:40px}
+  .ls-r .fx-setsgap{display:none}
+  /* 「這一組做了」放在 − 10 ＋ 上面一行，窄欄才不會被擠成一字一行 */
+  .ls-r .fx-repsrow{gap:12px;flex-wrap:wrap;row-gap:4px}
+  .ls-r .fx-repsrow > .fx-lbl:first-child{flex:0 0 100%;text-align:center;font-size:13px;white-space:nowrap}
+  .ls-r .fx-rows .fx-srow{min-height:44px}
+  .ls-r .fx-dock{position:static;margin:0;padding:0;background:none}
+  .ls-r .fx-primary{height:56px;font-size:18px}
+  .ls-r .fx-tb{height:48px;margin-top:8px}
+  .ls-r .fx-tb svg{width:20px;height:20px}
+  /* 左欄：主角重量看板縮到矮螢幕放得下 */
+  .fx-app.ls .fx-title{font-size:24px;line-height:1.3}
+  .fx-app.ls .fx-poster{margin-top:8px;padding:8px 16px 12px}
+  .fx-app.ls .fx-poster .fx-wnum{font-size:72px}
+  .fx-app.ls .fx-dial{width:150px;height:150px}
+  .fx-app.ls .fx-dial .fx-wnum{font-size:60px}
+  .fx-app.ls .fx-mhero .fx-wnum{font-size:72px}
+  .fx-app.ls .fx-sum{margin-top:16px}
+  /* 提示條、復原鈕：不要跑到畫面中間 */
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+  .fx-undo{bottom:calc(16px + env(safe-area-inset-bottom));left:24px;right:auto;margin:0;max-width:calc(58vw - 48px)}
+  /* 彈窗：矮螢幕置中、可捲 */
+  .mask{align-items:center}
+  .sheet{border-radius:18px;max-height:calc(100dvh - 24px);max-width:640px}
+}
+/* 平板直拿／橫拿（還不到電腦三欄 1100px）：中間欄放寬一點，不要細細一條 */
+@media (min-width:700px) and (min-height:561px) and (max-width:1099px){
+  .fx-app{max-width:560px}
+}
+</style>
 <script>window.PPL_API="https://script.google.com/macros/s/AKfycbwBUUsF2SS99dxeZhwNDsV2XD7F5gI6NFRH9WQR9uUSHvgPxhJ-W8q7YqrjGh_VpKyW/exec";</script>
 <script>
 /* 替身：假裝自己是 Apps Script 的 google.script.run，實際改用 fetch 打新後台（PWA 用）
@@ -3072,6 +3125,45 @@ cloudLoad();
     hiddenAt = 0;
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) refreshIfStale('bfcache'); });
+
+  // 手機橫拿：把「組數圈、這組幾下、主按鈕、工具列」搬到右邊固定欄（按鈕本身不變，只是換位置）
+  var LSQ = window.matchMedia('(orientation:landscape) and (max-height:560px) and (max-width:1099px)');
+  function lsApply() {
+    var app = document.getElementById('app');
+    if (!app) return;
+    var on = LSQ.matches;
+    app.classList.toggle('ls', on);
+    if (!on) { app.classList.remove('ls-split'); return; }
+    if (app.querySelector(':scope > .ls-r')) return;          // 已經搬過
+    var dock = app.querySelector(':scope > .fx-dock');
+    if (!dock) { app.classList.remove('ls-split'); return; }  // 回顧、排行榜等頁面沒有主按鈕，不分欄
+    var r = document.createElement('div');
+    r.className = 'ls-r';
+    var st = app.querySelector(':scope > .fx-stage');
+    if (st) {
+      var after = false, kids = Array.prototype.slice.call(st.children);
+      for (var i = 0; i < kids.length; i++) {
+        var c = kids[i];
+        if (c.id === 'fxhero') { after = true; continue; }
+        if (!after || c.classList.contains('fx-mtarget')) continue;
+        if (c.classList.contains('fx-pills') || c.classList.contains('fx-hints') || c.classList.contains('fx-fin')) break;
+        if (c.classList.contains('fx-addrow')) {                // 極簡風的「多加一組／少一組」並排放
+          var g = r.lastElementChild && r.lastElementChild.classList.contains('ls-addrows') ? r.lastElementChild : null;
+          if (!g) { g = document.createElement('div'); g.className = 'ls-addrows'; r.appendChild(g); }
+          g.appendChild(c); continue;
+        }
+        r.appendChild(c);                                       // 組數圈、這組做了幾下、計時鈕
+      }
+    }
+    r.appendChild(dock);
+    app.appendChild(r);
+    app.classList.add('ls-split');
+  }
+  var appEl = document.getElementById('app');
+  if (appEl && 'MutationObserver' in window) new MutationObserver(lsApply).observe(appEl, { childList: true });
+  var lsChange = function () { try { if (typeof render === 'function') render(); } catch (e) {} lsApply(); };
+  if (LSQ.addEventListener) LSQ.addEventListener('change', lsChange); else if (LSQ.addListener) LSQ.addListener(lsChange);
+  lsApply();
   if (!('serviceWorker' in navigator)) return;
   var had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch(function () {});
