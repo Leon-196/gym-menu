@@ -1,5 +1,5 @@
 /* service worker：把畫面存在手機裡（離線也能開），資料一律即時問後台 */
-var VER = '3038f49d7c';
+var VER = '5da8a554e5';
 var CACHE = 'ppl-app-' + VER;
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 var FONT = 'ppl-font-v1';

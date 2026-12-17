@@ -986,7 +986,11 @@ body:has(#mask.on) .fx-rbar{transform:translateY(-110%)}body:has(#mask.on).fx-re
   var API = window.PPL_API;
   function call(fn, args, ok, fail) {
     var ctl = ('AbortController' in window) ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 45000);
+    // 等超過 6 秒先告訴使用者還在等（只對會讓人卡在畫面上的動作）
+    var slow = /^(claim|loadData|getBoard|getMenu)$/.test(fn) ? setTimeout(function () {
+      try { toast('連線比較慢，還在等 Google 回應…', 5000); } catch (e) {}
+    }, 6000) : null;
     fetch(API, {
       method: 'POST',
       // text/plain：瀏覽器不會先送「預檢」請求（Apps Script 不處理預檢）
@@ -998,11 +1002,11 @@ body:has(#mask.on) .fx-rbar{transform:translateY(-110%)}body:has(#mask.on).fx-re
       if (!r.ok) throw new Error('連線失敗（' + r.status + '）');
       return r.json();
     }).then(function (j) {
-      clearTimeout(t);
+      clearTimeout(t); clearTimeout(slow);
       if (j && j.ok) { if (ok) ok(j.r); }
       else if (fail) fail(new Error((j && j.e) || '發生錯誤'));
     }).catch(function (e) {
-      clearTimeout(t);
+      clearTimeout(t); clearTimeout(slow);
       var m = navigator.onLine === false ? '沒有網路' : (e && e.name === 'AbortError' ? '連線逾時' : ((e && e.message) || '連不上'));
       if (fail) fail(new Error(m));
     });
